@@ -4,13 +4,13 @@ import io.wispforest.idwtialsimmoedm.IdwtialsimmoedmClient;
 import io.wispforest.idwtialsimmoedm.IdwtialsimmoedmConfig;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -19,7 +19,7 @@ import java.util.List;
 public interface GatherDescriptionCallback<T> {
 
     Event<GatherDescriptionCallback<Enchantment>> ENCHANTMENT = event();
-    Event<GatherDescriptionCallback<StatusEffect>> STATUS_EFFECT = event();
+    Event<GatherDescriptionCallback<MobEffect>> STATUS_EFFECT = event();
 
     /**
      * Gather the description for the given game object instance, or return {@code null} if this
@@ -28,26 +28,26 @@ public interface GatherDescriptionCallback<T> {
      * {@link DefaultDescriptions} may be used for obtaining the standard descriptions provided
      * to Idwtialsimmoedm through language files
      *
-     * @apiNote Implementors should use {@link #wrapDescription(Text)} for wrapping their
+     * @apiNote Implementors should use {@link #wrapDescription(Component)} for wrapping their
      * text, to comply with the default format used by Idwtialsimmoedm. Further, as this method
      * is likely invoked very frequently, it is desirable to cache the wrapped description for a given
      * instance, if possible (check {@link DefaultDescriptions} for a reference implementation).
      */
-    @Nullable List<Text> gatherDescription(T instance);
+    @Nullable List<Component> gatherDescription(T instance);
 
-    static List<Text> wrapDescription(Text description) {
-        var lines = MinecraftClient.getInstance().textRenderer.getTextHandler()
-                .wrapLines(description, 150, Style.EMPTY.withColor(Formatting.DARK_GRAY))
+    static List<Component> wrapDescription(Component description) {
+        var lines = Minecraft.getInstance().font.getSplitter()
+                .splitLines(description, 150, Style.EMPTY.withColor(ChatFormatting.DARK_GRAY))
                 .stream()
                 .map(IdwtialsimmoedmClient.VisitableTextContent::new)
-                .map(MutableText::of).toList();
+                .map(MutableComponent::create).toList();
 
-        var output = new ArrayList<Text>();
+        var output = new ArrayList<Component>();
         for (int i = 0; i < lines.size(); i++) {
             if (i == 0) {
-                output.add(0, Text.literal(IdwtialsimmoedmConfig.get().descriptionPrefix).formatted(Formatting.GRAY).append(lines.get(i)));
+                output.add(0, Component.literal(IdwtialsimmoedmConfig.get().descriptionPrefix).withStyle(ChatFormatting.GRAY).append(lines.get(i)));
             } else {
-                output.add(0, Text.literal(IdwtialsimmoedmConfig.get().descriptionIndent).formatted(Formatting.GRAY).append(lines.get(i)));
+                output.add(0, Component.literal(IdwtialsimmoedmConfig.get().descriptionIndent).withStyle(ChatFormatting.GRAY).append(lines.get(i)));
             }
         }
 

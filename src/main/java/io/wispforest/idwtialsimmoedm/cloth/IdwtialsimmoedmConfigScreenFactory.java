@@ -3,9 +3,8 @@ package io.wispforest.idwtialsimmoedm.cloth;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import io.wispforest.idwtialsimmoedm.IdwtialsimmoedmConfig;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import java.lang.reflect.Field;
 import java.util.function.Consumer;
 
@@ -17,11 +16,11 @@ public class IdwtialsimmoedmConfigScreenFactory implements ConfigScreenFactory<S
     public Screen create(Screen parent) {
         final var builder = ConfigBuilder.create()
                 .setParentScreen(parent)
-                .setTitle(Text.translatable("text.idwtialsimmoedm.config.title"));
+                .setTitle(Component.translatable("text.idwtialsimmoedm.config.title"));
 
         final var entryBuilder = builder.entryBuilder();
         final var configInstance = IdwtialsimmoedmConfig.get();
-        final var category = builder.getOrCreateCategory(Text.of("category moment"));
+        final var category = builder.getOrCreateCategory(Component.nullToEmpty("category moment"));
 
         for (var field : IdwtialsimmoedmConfig.class.getFields()) {
             if (field.getType() == boolean.class) {
@@ -39,8 +38,8 @@ public class IdwtialsimmoedmConfigScreenFactory implements ConfigScreenFactory<S
         return builder.build();
     }
 
-    private static Text fieldName(Field field) {
-        return Text.translatable("text.idwtialsimmoedm.config.field." + field.getName());
+    private static Component fieldName(Field field) {
+        return Component.translatable("text.idwtialsimmoedm.config.field." + field.getName());
     }
 
     @SuppressWarnings("unchecked")
