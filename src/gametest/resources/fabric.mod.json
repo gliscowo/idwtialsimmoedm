@@ -8,6 +8,9 @@
       "io.wispforest.idwtialsimmoedm.test.IdwtialsimmoedmClientTest"
     ]
   },
+  "mixins": [
+    "idwtialsimmoedm-gametest.mixins.json"
+  ],
   "depends": {
     "idwtialsimmoedm": "*"
   }

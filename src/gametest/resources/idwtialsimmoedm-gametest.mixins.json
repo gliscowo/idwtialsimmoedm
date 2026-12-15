@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.wispforest.idwtialsimmoedm.test.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientTextTooltipAccessor",
+    "TooltipRecorderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

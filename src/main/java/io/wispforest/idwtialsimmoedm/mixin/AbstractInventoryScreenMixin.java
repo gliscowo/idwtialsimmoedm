@@ -16,6 +16,7 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -32,8 +33,8 @@ public abstract class AbstractInventoryScreenMixin {
         this.idwtialsimmoedm$currentEffect = effect;
     }
 
-    // Show the description whenever an effect is hovered. Vanilla only shows a tooltip for effects whose name is
-    // clipped; this tooltip is set afterwards, so it replaces that one.
+    // Show the description whenever an effect is hovered. Vanilla only sets a tooltip in the compact layout, where the
+    // name is clipped. Vanilla sets it earlier in this method, so this tooltip has to replace it explicitly.
     @Inject(method = "extractText", at = @At("TAIL"))
     private void addDescription(GuiGraphicsExtractor graphics, Component effectText, Component duration, Font font, int x0, int y0, int textureWidth, int yStep, CallbackInfo ci) {
         var effect = this.idwtialsimmoedm$currentEffect;
@@ -53,6 +54,7 @@ public abstract class AbstractInventoryScreenMixin {
             .append(Component.literal(" ").append(duration).withStyle(ChatFormatting.GRAY)));
         tooltip.addAll(Lists.reverse(description));
 
-        graphics.setTooltipForNextFrame(font, tooltip, Optional.empty(), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, tooltip.stream().map(Component::getVisualOrderText).toList(), Optional.empty(),
+            DefaultTooltipPositioner.INSTANCE, mouseX, mouseY, true, null);
     }
 }

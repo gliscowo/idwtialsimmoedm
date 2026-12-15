@@ -60,23 +60,56 @@ public class IdwtialsimmoedmClientTest implements FabricClientGameTest {
             context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
             context.waitForScreen(InventoryScreen.class);
 
-            // Hover the first effect in the list to the right of the inventory.
-            // InventoryScreen is 176x166 and centered while the recipe book is closed.
-            int[] pos = context.computeOnClient(client -> {
-                var screen = client.gui.screen();
-                double scale = client.getWindow().getGuiScale();
-                int leftPos = (screen.width - 176) / 2;
-                int topPos = (screen.height - 166) / 2;
-                return new int[]{(int) ((leftPos + 176 + 2 + 10) * scale), (int) ((topPos + 10) * scale)};
-            });
-            effectsAskedFor.clear();
-            context.getInput().setCursorPos(pos[0], pos[1]);
-            context.waitTicks(3);
-            boolean askedForSpeed = context.computeOnClient(client -> effectsAskedFor.contains(MobEffects.SPEED.value()));
-            check(askedForSpeed, "hovering the Speed effect in the inventory asks for its description");
-            context.takeScreenshot("idwtialsimmoedm-effect-tooltip");
+            // The test window is 854x480 with GUI scale 2, which leaves 124 pixels for the wide effect list.
+            // Vanilla sets no tooltip there.
+            int[] windowSize = context.computeOnClient(client -> new int[]{client.getWindow().getWidth(), client.getWindow().getHeight()});
+            checkEffectTooltip(context, effectsAskedFor, false);
+            // An 800x600 window also uses GUI scale 2 but leaves only 110 pixels, so the list is compact and vanilla
+            // sets its own tooltip with the name and duration.
+            context.getInput().resizeWindow(800, 600);
+            context.waitTicks(2);
+            checkEffectTooltip(context, effectsAskedFor, true);
+
+            context.getInput().resizeWindow(windowSize[0], windowSize[1]);
+            context.waitTicks(2);
             context.setScreen(() -> null);
         }
+    }
+
+    private static void checkEffectTooltip(ClientGameTestContext context, Set<MobEffect> effectsAskedFor, boolean compact) {
+        String layout = compact ? "compact" : "wide";
+        // Hover the first effect in the list to the right of the inventory.
+        // InventoryScreen is 176x166 and centered while the recipe book is closed.
+        int[] pos = context.computeOnClient(client -> {
+            var screen = client.gui.screen();
+            double scale = client.getWindow().getGuiScale();
+            int leftPos = (screen.width - 176) / 2;
+            int topPos = (screen.height - 166) / 2;
+            int effectsX = leftPos + 176 + 2;
+            LOGGER.info("Window {}x{}, GUI scale {}, screen {}x{}", client.getWindow().getWidth(), client.getWindow().getHeight(), scale, screen.width, screen.height);
+            return new int[]{(int) ((effectsX + 10) * scale), (int) ((topPos + 10) * scale), screen.width - effectsX};
+        });
+        // EffectsInInventory uses the compact layout when less than 120 pixels are free.
+        check(compact == (pos[2] < 120), "the inventory shows the " + layout + " effect list (" + pos[2] + " pixels free)");
+
+        // Move away first so the next hover starts a fresh tooltip.
+        context.getInput().setCursorPos(0, 0);
+        context.waitTicks(2);
+        effectsAskedFor.clear();
+        DrawnTooltips.clear();
+        context.getInput().setCursorPos(pos[0], pos[1]);
+        context.waitTicks(3);
+        boolean askedForSpeed = context.computeOnClient(client -> effectsAskedFor.contains(MobEffects.SPEED.value()));
+        check(askedForSpeed, "hovering the Speed effect in the " + layout + " list asks for its description");
+
+        List<String> drawn = DrawnTooltips.last();
+        LOGGER.info("Drawn tooltip over the Speed effect ({} list): {}", layout, drawn);
+        String speedName = Language.getInstance().getOrDefault("effect.minecraft.speed");
+        String description = Language.getInstance().getOrDefault("effect.minecraft.speed.desc");
+        String firstWords = description.substring(0, Math.min(15, description.length()));
+        check(!drawn.isEmpty() && drawn.getFirst().startsWith(speedName), "the drawn tooltip in the " + layout + " list starts with the effect name");
+        check(drawn.stream().anyMatch(line -> line.contains(firstWords)), "the drawn tooltip in the " + layout + " list shows the Speed description");
+        context.takeScreenshot("idwtialsimmoedm-effect-tooltip-" + layout);
     }
 
     private static void checkEnchantedBook(ClientGameTestContext context, ResourceKey<Enchantment> key, String descriptionKey) {
