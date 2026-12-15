@@ -6,11 +6,9 @@ import me.shedaniel.rei.api.client.registry.display.DynamicDisplayGenerator;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
 import me.shedaniel.rei.plugin.common.displays.DefaultInformationDisplay;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,11 +29,11 @@ public class IdwtialsimmoedmInfoGenerator implements DynamicDisplayGenerator<Def
         if (entry.getType() != VanillaEntryTypes.ITEM) return Optional.empty();
 
         final var stack = entry.<ItemStack>castValue();
-        final var enchantments = stack.get(DataComponentTypes.STORED_ENCHANTMENTS);
-        if (!stack.isOf(Items.ENCHANTED_BOOK) || enchantments == null) return Optional.empty();
+        final var enchantments = stack.get(DataComponents.STORED_ENCHANTMENTS);
+        if (!stack.is(Items.ENCHANTED_BOOK) || enchantments == null) return Optional.empty();
 
         final var displayList = new ArrayList<DefaultInformationDisplay>();
-        for (var enchantmentEntry : enchantments.getEnchantments()) {
+        for (var enchantmentEntry : enchantments.keySet()) {
             var enchantment = enchantmentEntry.value();
 
             final var display = DefaultInformationDisplay.createFromEntry(entry, enchantment.description());

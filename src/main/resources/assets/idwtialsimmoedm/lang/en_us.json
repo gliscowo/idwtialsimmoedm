@@ -48,6 +48,7 @@
   "enchantment.minecraft.breach.desc": "Reduces the effectiveness of the target's armor",
   "enchantment.minecraft.density.desc": "Increases damage the higher you fall",
   "enchantment.minecraft.wind_burst.desc": "Landing a successful smash will fling you into the air",
+  "enchantment.minecraft.lunge.desc": "Jab attacks launch you forward, costing extra hunger and durability. Does nothing while riding, gliding or in water",
 
   "effect.minecraft.night_vision.desc": "Improved vision in darkness",
   "effect.minecraft.absorption.desc": "Temporary, non-regenerating extra health",

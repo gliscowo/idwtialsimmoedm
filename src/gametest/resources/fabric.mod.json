@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "idwtialsimmoedm-gametest",
+  "version": "1.0.0",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.wispforest.idwtialsimmoedm.test.IdwtialsimmoedmClientTest"
+    ]
+  },
+  "depends": {
+    "idwtialsimmoedm": "*"
+  }
+}

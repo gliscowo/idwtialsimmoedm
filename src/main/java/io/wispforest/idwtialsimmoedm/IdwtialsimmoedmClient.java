@@ -8,18 +8,21 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ItemEnchantmentsComponent;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.resource.ResourceType;
-import net.minecraft.text.*;
-import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -30,42 +33,35 @@ import java.util.Optional;
 public class IdwtialsimmoedmClient implements ClientModInitializer {
 
     public static final Logger LOGGER = LogManager.getLogger("idwtialsimmoedm");
-    private static final Identifier LATE_PHASE = Identifier.of("idwtialsimmoedm", "descriptions");
+    private static final Identifier LATE_PHASE = Identifier.fromNamespaceAndPath("idwtialsimmoedm", "descriptions");
 
     @Override
     public void onInitializeClient() {
         IdwtialsimmoedmConfig.load();
 
-        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-            @Override
-            public Identifier getFabricId() {
-                return Identifier.of("idwtialsimmoedm", "cache-yeeter");
-            }
-
-            @Override
-            public void reload(ResourceManager manager) {
-                DefaultDescriptions.clearCache();
-            }
-        });
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+            Identifier.fromNamespaceAndPath("idwtialsimmoedm", "cache-yeeter"),
+            (ResourceManagerReloadListener) manager -> DefaultDescriptions.clearCache()
+        );
 
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (IdwtialsimmoedmConfig.get().displayOnlyWhenShiftIsHeld) {
-                if (!Screen.hasShiftDown()) return;
+                if (!Minecraft.getInstance().hasShiftDown()) return;
             }
 
             if (IdwtialsimmoedmConfig.get().displayOnBooksOnly) {
                 if (stack.getItem() != Items.ENCHANTED_BOOK) return;
             }
 
-            final var enchantments = new HashSet<>(stack.getEnchantments().getEnchantments());
-            enchantments.addAll(stack.getOrDefault(DataComponentTypes.STORED_ENCHANTMENTS, ItemEnchantmentsComponent.DEFAULT).getEnchantments());
+            final var enchantments = new HashSet<>(stack.getEnchantments().keySet());
+            enchantments.addAll(stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).keySet());
             if (enchantments.isEmpty()) return;
 
             for (var enchantmentEntry : enchantments) {
                 var enchantment = enchantmentEntry.value();
 
                 for (int i = 0; i < lines.size(); i++) {
-                    if (!lines.get(i).getContent().equals(enchantment.description().getContent())) continue;
+                    if (!lines.get(i).getContents().equals(enchantment.description().getContents())) continue;
 
                     var description = GatherDescriptionCallback.ENCHANTMENT.invoker().gatherDescription(enchantment);
                     if (description == null) return;
@@ -79,29 +75,29 @@ public class IdwtialsimmoedmClient implements ClientModInitializer {
 
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (IdwtialsimmoedmConfig.get().displayOnlyWhenShiftIsHeld) {
-                if (!Screen.hasShiftDown()) return;
+                if (!Minecraft.getInstance().hasShiftDown()) return;
             }
 
             for (int i = 0; i < lines.size(); i++) {
-                Text line = lines.get(i);
+                Component line = lines.get(i);
 
-                if (line.getContent() instanceof TranslatableTextContent translatable
+                if (line.getContents() instanceof TranslatableContents translatable
                     && translatable.getKey().equals("potion.withDuration")) {
                     var arg = translatable.getArgs()[0];
-                    if (!(arg instanceof Text text)) continue;
+                    if (!(arg instanceof Component text)) continue;
 
                     line = text;
                 }
 
-                if (line.getContent() instanceof TranslatableTextContent translatable
+                if (line.getContents() instanceof TranslatableContents translatable
                     && translatable.getKey().equals("potion.withAmplifier")) {
                     var arg = translatable.getArgs()[0];
-                    if (!(arg instanceof Text text)) continue;
+                    if (!(arg instanceof Component text)) continue;
 
                     line = text;
                 }
 
-                if (!(line.getContent() instanceof TranslatableTextContent translatable)) continue;
+                if (!(line.getContents() instanceof TranslatableContents translatable)) continue;
 
                 String key = translatable.getKey();
 
@@ -114,7 +110,7 @@ public class IdwtialsimmoedmClient implements ClientModInitializer {
 
                 String namespace = key.substring(firstDot + 1, secondDot);
                 String path = key.substring(secondDot + 1);
-                StatusEffect effect = Registries.STATUS_EFFECT.get(Identifier.of(namespace, path));
+                MobEffect effect = BuiltInRegistries.MOB_EFFECT.getValue(Identifier.fromNamespaceAndPath(namespace, path));
 
                 if (effect == null) continue;
 
@@ -134,23 +130,23 @@ public class IdwtialsimmoedmClient implements ClientModInitializer {
         GatherDescriptionCallback.STATUS_EFFECT.register(LATE_PHASE, DefaultDescriptions::forStatusEffectFormatted);
     }
 
-    public record VisitableTextContent(StringVisitable content) implements TextContent {
+    public record VisitableTextContent(FormattedText content) implements ComponentContents {
 
-        private static final Type<VisitableTextContent> DUMMY_TYPE = new Type<>(MapCodec.unit(new VisitableTextContent(StringVisitable.EMPTY)), "idwtialsimmoedm:visitable_text");
+        private static final MapCodec<VisitableTextContent> DUMMY_CODEC = MapCodec.unit(new VisitableTextContent(FormattedText.EMPTY));
 
         @Override
-        public <T> Optional<T> visit(StringVisitable.StyledVisitor<T> visitor, Style style) {
-            return content.visit(visitor, style);
+        public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> visitor, Style style) {
+            return content.visitUnbounded(visitor, style);
         }
 
         @Override
-        public <T> Optional<T> visit(StringVisitable.Visitor<T> visitor) {
-            return content.visit(visitor);
+        public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> visitor) {
+            return content.visitUnbounded(visitor);
         }
 
         @Override
-        public Type<?> getType() {
-            return DUMMY_TYPE;
+        public MapCodec<VisitableTextContent> codec() {
+            return DUMMY_CODEC;
         }
     }
 }

@@ -1,45 +1,58 @@
 plugins {
-    id 'fabric-loom' version '1.10-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
-    id 'io.github.juuxel.loom-quiltflower' version '1.7.1'
 }
 
 version = "${project.mod_version}+${project.minecraft_base_version}"
 group = project.maven_group
 
+base {
+    archivesName = project.archives_base_name
+}
+
 repositories {
     // rei
-    maven { url "https://maven.shedaniel.me/" }
+    maven { url = "https://maven.shedaniel.me/" }
 
     // modmenu
-    maven { url "https://maven.terraformersmc.com/" }
+    maven { url = "https://maven.terraformersmc.com/" }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "idwtialsimmoedm-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
 }
 
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
     // Fabric API. This is technically optional, but you probably want it anyway.
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}"
-    modImplementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}"
+    // REI has no 26.4 build yet; the plugin compiles against the 26.3 build
+    compileOnly "me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}"
+    implementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_version}"
 
-    modImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+    implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 }
 
 processResources {
     inputs.property "version", project.version
-    filteringCharset "UTF-8"
+    filteringCharset = "UTF-8"
 
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
 }
 
-def targetJavaVersion = 17
+def targetJavaVersion = 25
 tasks.withType(JavaCompile).configureEach {
     // ensure that the encoding is set to UTF-8, no matter what the system default is
     // this fixes some edge cases with special characters not displaying correctly
@@ -56,7 +69,6 @@ java {
     if (JavaVersion.current() < javaVersion) {
         toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
     }
-    archivesBaseName = project.archives_base_name
     // Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
     // if it is present.
     // If you remove this line, sources will not be generated.
@@ -64,8 +76,9 @@ java {
 }
 
 jar {
+    def archivesName = base.archivesName.get()
     from("LICENSE") {
-        rename { "${it}_${project.archivesBaseName}" }
+        rename { "${it}_${archivesName}" }
     }
 }
 
@@ -79,10 +92,10 @@ publishing {
 
     repositories {
         maven {
-            url ENV.MAVEN_URL
+            url = ENV.MAVEN_URL
             credentials {
-                username ENV.MAVEN_USER
-                password ENV.MAVEN_PASSWORD
+                username = ENV.MAVEN_USER
+                password = ENV.MAVEN_PASSWORD
             }
         }
     }

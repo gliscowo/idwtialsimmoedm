@@ -1,22 +1,22 @@
 package io.wispforest.idwtialsimmoedm.api;
 
 import io.wispforest.idwtialsimmoedm.IdwtialsimmoedmConfig;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.Language;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 public final class DefaultDescriptions {
 
-    private static final Map<Enchantment, List<Text>> ENCHANTMENT_CACHE = new HashMap<>();
-    private static final Map<StatusEffect, List<Text>> EFFECT_CACHE = new HashMap<>();
+    private static final Map<Enchantment, List<Component>> ENCHANTMENT_CACHE = new HashMap<>();
+    private static final Map<MobEffect, List<Component>> EFFECT_CACHE = new HashMap<>();
 
     private DefaultDescriptions() {}
 
@@ -25,19 +25,19 @@ public final class DefaultDescriptions {
      * {@code <enchantment translation key>.desc}) for {@code enchantment}, or {@code null} if no description
      * is provided by any language file and {@link IdwtialsimmoedmConfig#hideMissingDescriptions} is {@code true}
      */
-    public static @Nullable Text forEnchantmentRaw(Enchantment enchantment) {
+    public static @Nullable Component forEnchantmentRaw(Enchantment enchantment) {
         String translationKey;
-        if (enchantment.description().getContent() instanceof TranslatableTextContent translatable) {
+        if (enchantment.description().getContents() instanceof TranslatableContents translatable) {
             translationKey = translatable.getKey() + ".desc";
         } else {
             return null;
         }
 
-        if (IdwtialsimmoedmConfig.get().hideMissingDescriptions && !Language.getInstance().hasTranslation(translationKey)) {
+        if (IdwtialsimmoedmConfig.get().hideMissingDescriptions && !Language.getInstance().has(translationKey)) {
             return null;
         }
 
-        return Text.translatable(translationKey);
+        return Component.translatable(translationKey);
     }
 
     /**
@@ -45,7 +45,7 @@ public final class DefaultDescriptions {
      * {@code enchantment}, or {@code null} if no description is provided by any language file and
      * {@link IdwtialsimmoedmConfig#hideMissingDescriptions} is {@code true}
      */
-    public static @Nullable List<Text> forEnchantmentFormatted(Enchantment enchantment) {
+    public static @Nullable List<Component> forEnchantmentFormatted(Enchantment enchantment) {
         return ENCHANTMENT_CACHE.computeIfAbsent(enchantment, $ -> {
             var raw = forEnchantmentRaw(enchantment);
             if (raw == null) return null;
@@ -59,26 +59,26 @@ public final class DefaultDescriptions {
      * {@code <effect translation key>.desc}) for {@code enchantment}, or {@code null} if no description
      * is provided by any language file and {@link IdwtialsimmoedmConfig#hideMissingDescriptions} is {@code true}
      */
-    public static @Nullable Text forStatusEffectRaw(StatusEffect effect) {
-        var primaryTranslationKey = effect.getTranslationKey() + ".desc";
-        var secondaryTranslationKey = effect.getTranslationKey() + ".description";
+    public static @Nullable Component forStatusEffectRaw(MobEffect effect) {
+        var primaryTranslationKey = effect.getDescriptionId() + ".desc";
+        var secondaryTranslationKey = effect.getDescriptionId() + ".description";
 
-        if (Language.getInstance().hasTranslation(primaryTranslationKey)) return Text.translatable(primaryTranslationKey);
-        if (Language.getInstance().hasTranslation(secondaryTranslationKey)) return Text.translatable(secondaryTranslationKey);
+        if (Language.getInstance().has(primaryTranslationKey)) return Component.translatable(primaryTranslationKey);
+        if (Language.getInstance().has(secondaryTranslationKey)) return Component.translatable(secondaryTranslationKey);
 
         if (IdwtialsimmoedmConfig.get().hideMissingDescriptions) {
             return null;
         }
 
-        return Text.translatable(primaryTranslationKey);
+        return Component.translatable(primaryTranslationKey);
     }
 
     /**
-     * Get the default description (as provided by {@link #forStatusEffectRaw(StatusEffect)}) for
+     * Get the default description (as provided by {@link #forStatusEffectRaw(MobEffect)}) for
      * {@code effect}, or {@code null} if no description is provided by any language file and
      * {@link IdwtialsimmoedmConfig#hideMissingDescriptions} is {@code true}
      */
-    public static @Nullable List<Text> forStatusEffectFormatted(StatusEffect effect) {
+    public static @Nullable List<Component> forStatusEffectFormatted(MobEffect effect) {
         return EFFECT_CACHE.computeIfAbsent(effect, $ -> {
             var raw = forStatusEffectRaw(effect);
             if (raw == null) return null;
